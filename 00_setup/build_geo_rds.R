@@ -1,8 +1,7 @@
 # ==============================================================================
 # 00_setup/build_geo_rds.R - Magyar térképek egyszeri előkészítése .rds-be
 # ==============================================================================
-library(sf)
-library(dplyr)
+library(tidyverse); library(sf)
 source("00_setup/00_theme_helpers.R")
 sf_use_s2(FALSE)
 
@@ -10,7 +9,7 @@ shp_dir <- "../../Adat/hun_geo"
 out_dir <- "00_setup/geo_rds"
 dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
 
-megye_lookup <- data.frame(
+megye_lookup <- tibble(
   adm1_raw = c("Bacs Kiskun", "Baranya", "Bekes", "Borsod Abauj Zemplen", "Budapest",
                "Csongrad", "Fejer", "Gyor Moson Sopron", "Hajdu Bihar", "Heves",
                "Jasz Nagykun Szolnok", "Komarom Esztergom", "Nograd", "Pest megye", "Somogy",
@@ -67,7 +66,7 @@ bp_sf <- st_sf(
 jarasok <- shp2_clean |>
   filter(adm1_name != "Budapest") |>
   mutate(
-    jaras_nev = gsub(" jaras$", "", adm2_name, ignore.case = TRUE),
+    jaras_nev = str_remove(adm2_name, regex(" jaras$", ignore_case = TRUE)),
     jaras_nev = case_match(jaras_nev, "Godollo Regional Unit" ~ "Gödöllői",
                            "Nyiregyhazi" ~ "Nyíregyházai", .default = jaras_nev),
     is_budapest = FALSE, clean_name = clean_hun_name(jaras_nev)

@@ -2,7 +2,7 @@
 # 00_setup/00_packages.R - Csomagok telepítése (Windows binary) és betöltése
 # ==============================================================================
 
-core_pkgs <- c("dplyr", "tidyr", "readr", "stringr", "ggplot2", "readxl", "writexl", "scales", "ggrepel", "broom")
+core_pkgs <- c("tidyverse", "readxl", "writexl", "scales", "ggrepel", "broom")
 extra_pkgs <- c("sf", "spdep", "spatialreg", "fixest", "mgcv", "quantreg", "car",
                 "lmtest", "sandwich", "MASS", "forecast", "glmnet", "marginaleffects",
                 "ranger", "cluster", "urca", "AER", "seasonal", "boot", "zoo")

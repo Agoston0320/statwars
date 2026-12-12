@@ -1,8 +1,7 @@
 # ==============================================================================
 # 00_setup/00_theme_helpers.R - Canva arculat, ábramentés és magyar geo-segédek
 # ==============================================================================
-library(ggplot2)
-library(dplyr)
+library(tidyverse)
 
 SW_COLORS <- c(
   bg = "#FAF7F0", ink = "#331B0D", bronze = "#8C7753", taupe = "#A5958B", grid = "#E5DDD0",
@@ -60,18 +59,20 @@ save_plot <- function(p, filename, layout = c("wide", "half", "full", "square", 
 }
 
 clean_hun_name <- function(x) {
-  s <- chartr("áéíóöőúüű", "aeiooouuu", tolower(trimws(as.character(x))))
-  s <- gsub("\\bvarmegye\\b|\\bmegye\\b|\\bjaras\\b|\\bkerulet\\b|\\bfovaros\\b", "", s)
-  s <- gsub("[^a-z0-9]", "", s)
-  s <- ifelse(s == "csongrad", "csongradcsanad", s)
-  s <- ifelse(s == "godolloregionalunit", "godolloi", s)
-  ifelse(s == "nyiregyhazi", "nyiregyhazai", s)
+  s <- x |>
+    as.character() |>
+    str_squish() |>
+    str_to_lower() |>
+    chartr("áéíóöőúüű", "aeiooouuu", x = _) |>
+    str_remove_all("\\b(varmegye|megye|jaras|kerulet|fovaros)\\b") |>
+    str_remove_all("[^a-z0-9]")
+  case_match(s, "csongrad" ~ "csongradcsanad", "godolloregionalunit" ~ "godolloi",
+             "nyiregyhazi" ~ "nyiregyhazai", .default = s)
 }
 
 join_geo <- function(geo_sf, df, col) {
-  df$.k <- clean_hun_name(df[[col]])
-  geo_sf$.k <- clean_hun_name(geo_sf$clean_name)
-  out <- left_join(geo_sf, df, by = ".k")
-  cat(sprintf("Illesztve: %d / %d egység\n", sum(geo_sf$.k %in% df$.k), nrow(geo_sf)))
+  df_k <- mutate(df, .k = clean_hun_name(.data[[col]]))
+  out  <- geo_sf |> mutate(.k = clean_hun_name(clean_name)) |> left_join(df_k, by = ".k")
+  cat(sprintf("Illesztve: %d / %d egység\n", sum(out$.k %in% df_k$.k), nrow(geo_sf)))
   select(out, -.k)
 }

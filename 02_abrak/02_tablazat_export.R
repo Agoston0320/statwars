@@ -1,23 +1,23 @@
 # ==============================================================================
 # 02_abrak/02_tablazat_export.R - Táblázatok Excelbe és Canva-színű PNG-be
 # ==============================================================================
-library(writexl); library(dplyr); library(tidyr); library(ggplot2); library(broom)
+library(tidyverse); library(writexl); library(broom)
 source("00_setup/00_theme_helpers.R")
 
 save_table_png <- function(tbl, filename, title = "", width = 9.5, dir = "abrak") {
-  disp <- mutate(tbl, across(where(is.numeric), ~ formatC(.x, format = "f", digits = 2, big.mark = " ", decimal.mark = ",")),
-                 across(everything(), as.character))
-  hdr  <- setNames(as.data.frame(t(names(disp)), stringsAsFactors = FALSE), names(disp))
+  disp <- tbl |> mutate(across(where(is.numeric), ~ formatC(.x, format = "f", digits = 2, big.mark = " ", decimal.mark = ",")),
+                        across(everything(), as.character))
+  hdr  <- set_names(as_tibble(t(names(disp)), .name_repair = "minimal"), names(disp))
   long <- bind_rows(hdr, disp) |>
     mutate(row_id = rev(row_number()), is_hdr = row_id == max(row_id)) |>
     pivot_longer(-c(row_id, is_hdr), names_to = "col", values_to = "txt") |>
     mutate(col_id = match(col, names(disp)))
 
   p <- ggplot(long, aes(col_id, row_id)) +
-    geom_tile(aes(fill = ifelse(is_hdr, "h", ifelse(row_id %% 2 == 0, "e", "o"))),
+    geom_tile(aes(fill = if_else(is_hdr, "h", if_else(row_id %% 2 == 0, "e", "o"))),
               color = SW_COLORS["grid"], linewidth = 0.6, width = 0.98, height = 0.92) +
-    geom_text(aes(label = txt, color = ifelse(is_hdr, "white", unname(SW_COLORS["ink"])),
-                  fontface = ifelse(is_hdr | col_id == 1, "bold", "plain")), size = 3.8) +
+    geom_text(aes(label = txt, color = if_else(is_hdr, "white", unname(SW_COLORS["ink"])),
+                  fontface = if_else(is_hdr | col_id == 1, "bold", "plain")), size = 3.8) +
     scale_fill_manual(values = c(h = unname(SW_COLORS["ink"]), e = "#F3EDE2", o = unname(SW_COLORS["bg"])), guide = "none") +
     scale_color_identity() + theme_void(13) +
     theme(plot.background = element_rect(fill = SW_COLORS["bg"], color = NA),
@@ -30,7 +30,7 @@ save_table_png <- function(tbl, filename, title = "", width = 9.5, dir = "abrak"
 }
 
 set.seed(2026)
-d <- data.frame(diploma = runif(100, 10, 40), vallalkozas = runif(100, 30, 90)) |>
+d <- tibble(diploma = runif(100, 10, 40), vallalkozas = runif(100, 30, 90)) |>
   mutate(y = 20 + 1.2 * diploma + 0.3 * vallalkozas + rnorm(100, 0, 5))
 reg_tbl <- tidy(lm(y ~ diploma + vallalkozas, data = d)) |>
   transmute(`Változó` = term, `Becslés` = estimate, `Std. hiba` = std.error, `p-érték` = p.value)
