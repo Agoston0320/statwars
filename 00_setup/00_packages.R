@@ -6,9 +6,9 @@ csomagok <- c(
   "tidyverse", "readxl", "writexl", "ggrepel", "broom", "modelsummary",
   "car", "lmtest", "sandwich", "boot", "fixest", "plm", "AER", "marginaleffects",
   "glmnet", "tidymodels", "themis", "pROC", "ineq", "moments", "ppcor", "lavaan",
-  "oaxaca", "MatchIt", "rdrobust", "forecast", "tseries", "urca", "vars",
-  "seasonal", "strucchange", "zoo", "sf", "spdep", "spatialreg", "spgwr",
-  "quantreg", "cluster"
+  "oaxaca", "MatchIt", "rdrobust", "tidysynth", "spatialsample",
+  "forecast", "tseries", "urca", "vars", "seasonal", "strucchange", "zoo",
+  "sf", "spdep", "spatialreg", "spgwr", "quantreg", "cluster"
 )
 
 # Ha a helyszíni gépen hiányoznak csomagok, futtasd egyszer:

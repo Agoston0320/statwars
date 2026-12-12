@@ -23,9 +23,9 @@ df <- df |> arrange(datum) |> mutate(
 )
 
 # --- 4. Trendillesztés (lineáris, exponenciális, logaritmikus, polinomiális) ---
-t <- seq_len(nrow(df))
-lm(ertek ~ t, df); lm(log(ertek) ~ t, df); lm(ertek ~ log(t), df); lm(ertek ~ poly(t, 2), df)
+df <- df |> mutate(t_idx = row_number())
+lm(ertek ~ t_idx, df); lm(log(ertek) ~ t_idx, df); lm(ertek ~ log(t_idx), df); lm(ertek ~ poly(t_idx, 2), df)
 
 # --- 5. Strukturális törések (Chow-teszt, Bai-Perron-teszt) ---
-sctest(ertek ~ t, data = df, type = "Chow", point = 50)        # Chow-teszt adott pontra
-breakpoints(ertek ~ t, data = df)                              # Bai-Perron (több ismeretlen törés)
+sctest(ertek ~ t_idx, data = df, type = "Chow", point = 50)    # Chow-teszt adott pontra
+breakpoints(ertek ~ t_idx, data = df)                          # Bai-Perron (több ismeretlen törés)

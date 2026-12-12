@@ -3,7 +3,8 @@
 # ==============================================================================
 library(tidyverse); library(cluster)
 
-X <- df |> select(x1, x2, x3) |> scale()
+df_cc <- df |> drop_na(x1, x2, x3)
+X <- df_cc |> select(x1, x2, x3) |> scale()
 
 # Optimális klaszterszám (Silhouette)
 map_dbl(2:6, \(k) mean(silhouette(kmeans(X, k, nstart = 25)$cluster, dist(X))[, 3]))
@@ -12,5 +13,5 @@ map_dbl(2:6, \(k) mean(silhouette(kmeans(X, k, nstart = 25)$cluster, dist(X))[, 
 km <- kmeans(X, centers = 4, nstart = 25)
 hc <- hclust(dist(X), method = "ward.D2")
 
-df <- df |> mutate(klaszter = as_factor(km$cluster), klaszter_hc = as_factor(cutree(hc, k = 4)))
-df |> summarise(elemszam = n(), across(c(x1, x2, x3), mean), .by = klaszter)
+df_cc <- df_cc |> mutate(klaszter = as_factor(km$cluster), klaszter_hc = as_factor(cutree(hc, k = 4)))
+df_cc |> summarise(elemszam = n(), across(c(x1, x2, x3), mean), .by = klaszter)

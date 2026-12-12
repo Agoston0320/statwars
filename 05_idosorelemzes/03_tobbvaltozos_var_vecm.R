@@ -1,7 +1,7 @@
 # ==============================================================================
 # 05_idosorelemzes/03_tobbvaltozos_var_vecm.R - VAR, Granger, IRF, Kointegráció, VECM
 # ==============================================================================
-library(tidyverse); library(vars); library(lmtest); library(urca); library(tseries)
+library(vars); library(tidyverse); library(lmtest); library(urca); library(tseries) # vars a tidyverse ELŐTT!
 
 # --- 1. VAR (vektor-autoregresszió, stacionárius / differenciált sorokon) ---
 Y_diff <- df |> select(d_y1, d_y2) |> drop_na()
@@ -17,6 +17,7 @@ plot(irf_res)
 m_eg <- lm(y1 ~ y2, data = df)
 adf.test(resid(m_eg))                                          # Engle-Granger: stacionárius reziduum?
 
-jo <- ca.jo(select(df, y1, y2), type = "trace", ecdet = "const", K = 2)
+Y_lvl <- df |> select(y1, y2) |> drop_na()
+jo <- ca.jo(Y_lvl, type = "trace", ecdet = "const", K = 2)
 summary(jo)                                                    # Johansen-teszt (kointegrációs rang)
 vecm <- cajorls(jo, r = 1)                                     # VECM (hibajavító modell)

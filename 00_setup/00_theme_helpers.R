@@ -13,12 +13,12 @@ SW_PALETTE <- unname(SW_COLORS[c("navy", "terracotta", "teal", "amber", "plum", 
 theme_statwars <- function(base_size = 14) {
   theme_minimal(base_size = base_size) +
     theme(
-      plot.background = element_rect(fill = SW_COLORS["bg"], color = NA),
-      panel.background = element_rect(fill = SW_COLORS["bg"], color = NA),
-      text = element_text(color = SW_COLORS["ink"]),
+      plot.background = element_rect(fill = SW_COLORS[["bg"]], color = NA),
+      panel.background = element_rect(fill = SW_COLORS[["bg"]], color = NA),
+      text = element_text(color = SW_COLORS[["ink"]]),
       plot.title = element_text(face = "bold"),
-      plot.subtitle = element_text(color = SW_COLORS["bronze"]),
-      panel.grid.major.y = element_line(color = SW_COLORS["grid"]),
+      plot.subtitle = element_text(color = SW_COLORS[["bronze"]]),
+      panel.grid.major.y = element_line(color = SW_COLORS[["grid"]]),
       panel.grid.major.x = element_blank(), panel.grid.minor = element_blank(),
       legend.position = "bottom"
     )
@@ -26,7 +26,7 @@ theme_statwars <- function(base_size = 14) {
 
 save_plot <- function(p, fajlnev, w = 9, h = 5.5, dir = "abrak") {
   dir.create(dir, showWarnings = FALSE, recursive = TRUE)
-  ggsave(file.path(dir, fajlnev), p, width = w, height = h, dpi = 300, bg = SW_COLORS["bg"])
+  ggsave(file.path(dir, fajlnev), p, width = w, height = h, dpi = 300, bg = SW_COLORS[["bg"]])
 }
 
 clean_hun_name <- function(x) {

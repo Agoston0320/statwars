@@ -5,7 +5,7 @@ library(tidyverse); library(ggrepel); library(sf)
 source("00_setup/00_theme_helpers.R")
 
 # 1. Box-plot
-ggplot(df, aes(fct_reorder(csoport, y, median), y, fill = csoport)) +
+ggplot(df, aes(fct_reorder(csoport, y, .fun = median, .na_rm = TRUE), y, fill = csoport)) +
   geom_boxplot(alpha = 0.8, show.legend = FALSE) + geom_jitter(width = 0.15, alpha = 0.5) +
   coord_flip() + theme_statwars()
 
@@ -14,8 +14,8 @@ ggplot(df, aes(datum, y, color = csoport)) + geom_line(linewidth = 1.2) + geom_p
 
 # 3. Hisztogram (+ sűrűség + medián)
 ggplot(df, aes(y)) +
-  geom_histogram(aes(y = after_stat(density)), bins = 20, fill = SW_COLORS["navy"], color = "white") +
-  geom_density(color = SW_COLORS["terracotta"], linewidth = 1.2) +
+  geom_histogram(aes(y = after_stat(density)), bins = 20, fill = SW_COLORS[["navy"]], color = "white") +
+  geom_density(color = SW_COLORS[["terracotta"]], linewidth = 1.2) +
   geom_vline(xintercept = median(df$y, na.rm = TRUE), linetype = "dashed") + theme_statwars()
 
 # 4. Pontdiagram (+ regressziós egyenes + címkék)

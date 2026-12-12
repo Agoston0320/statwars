@@ -13,7 +13,9 @@ ndiffs(y_ts); nsdiffs(y_ts)                                    # ajánlott diffe
 
 # --- 2. Modellek: ARIMA/SARIMA, ARIMAX/SARIMAX, ETS, Naive & Seasonal Naive ---
 m_arima  <- auto.arima(y_ts)                                   # ARIMA / SARIMA
-m_arimax <- auto.arima(y_ts, xreg = as.matrix(df[, c("x1", "x2")])) # ARIMAX / SARIMAX
+x_mat    <- df |> select(x1, x2) |> as.matrix()
+m_arimax <- auto.arima(y_ts, xreg = x_mat)                     # ARIMAX / SARIMAX
+# forecast(m_arimax, xreg = x_uj_mat)
 m_ets    <- ets(y_ts)                                          # Exponenciális simítás
 
 fc <- forecast(m_arima, h = 12)

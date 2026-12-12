@@ -7,7 +7,7 @@ sf_use_s2(FALSE)
 
 # --- 1. Térkép betöltése & összekapcsolása az adatokkal ---
 geo <- readRDS("00_setup/geo_rds/hun_megyek.rds") |> mutate(k = clean_hun_name(clean_name))
-map_df <- df |> mutate(k = clean_hun_name(megye)) |> right_join(geo, by = "k") |> st_as_sf()
+map_df <- df |> mutate(k = clean_hun_name(megye)) |> right_join(geo, by = "k") |> st_as_sf() |> drop_na(y)
 
 # --- 2. Térbeli súlymátrixok (Queen, Rook, KNN, Inverz távolság) ---
 pts    <- st_coordinates(st_centroid(map_df))

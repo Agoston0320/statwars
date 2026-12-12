@@ -4,10 +4,10 @@
 library(tidyverse); library(oaxaca)
 
 # --- 1. Látens változók: PCA & Z-score standardizálás ---
-X_std <- df |> select(x1, x2, x3, x4) |> scale()
-pca <- prcomp(X_std)
+df_cc <- df |> drop_na(x1, x2, x3, x4)
+pca   <- df_cc |> select(x1, x2, x3, x4) |> scale() |> prcomp()
 summary(pca); pca$rotation                    # sajátértékek & faktor-töltések
-df <- df |> mutate(index_pc1 = pca$x[, 1])
+df_cc <- df_cc |> mutate(index_pc1 = pca$x[, 1])
 
 # --- 2. Oaxaca-Blinder dekompozíció (csoportkülönbség -> adott vs. strukturális) ---
 oax <- oaxaca(y ~ x1 + x2 + x3 | csoport_01, data = df)

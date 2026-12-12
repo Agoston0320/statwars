@@ -25,6 +25,6 @@ df <- df |> mutate(
 df_szurt <- df |> filter(between(arany, 0, 100), !out_iqr)
 
 # --- 4. Cook-távolság és tőkeáttétel (leverage) ---
-m <- lm(y ~ x1 + x2, data = df)
+m <- lm(y ~ x1 + x2, data = df, na.action = na.exclude)
 df <- df |> mutate(cook = cooks.distance(m), leverage = hatvalues(m))
 df |> filter(cook > 4 / n() | leverage > 2 * length(coef(m)) / n())

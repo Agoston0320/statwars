@@ -16,7 +16,7 @@ df |> count(csoport, sort = TRUE)
 # --- 3. Változótípusok átírása & faktorizálás ---
 df <- df |> mutate(
   csoport = as_factor(csoport),
-  ertek   = parse_number(as.character(ertek), locale = locale(decimal_mark = ",")),
+  ertek   = ertek |> as.character() |> str_remove_all("\\s") |> parse_number(locale = locale(decimal_mark = ",")),
   datum   = ymd(datum_str)
 )
 

@@ -1,7 +1,7 @@
 # ==============================================================================
 # 04_okonometria/04_oksagi_es_panel_modellek.R - Rubin, PSM, IV, RDD, DiD, Synth, Panel FE/RE
 # ==============================================================================
-library(tidyverse); library(MatchIt); library(AER); library(rdrobust); library(fixest); library(plm)
+library(plm); library(tidyverse); library(MatchIt); library(AER); library(rdrobust); library(fixest) # plm a tidyverse ELŐTT!
 
 # --- 1. Rubin potenciális kimenetek, CIA & Propensity Score Matching (PSM) ---
 # CIA: (Y1, Y0) _|_ D | X -> X-re kondicionálva a párosított kontrollcsoport torzítatlan
@@ -15,7 +15,7 @@ feols(y ~ x2 | 0 | endog_x ~ instrumentum, data = df)          # fixest 2SLS
 
 # --- 3. Regressziós diszkontinuitás (RDD) ---
 summary(rdrobust(df$y, df$futovalt, c = kuszob))
-lm(y ~ I(futovalt >= kuszob) * I(futovalt - kuszob), data = filter(df, abs(futovalt - kuszob) <= sáv))
+lm(y ~ I(futovalt >= kuszob) * I(futovalt - kuszob), data = filter(df, abs(futovalt - kuszob) <= sav))
 
 # --- 4. DiD & Eseményvizsgálat (Event Study) ---
 feols(y ~ i(utana, kezelt, ref = 0) + x1 | id + ev, data = df, cluster = ~id)
