@@ -1,52 +1,45 @@
 # ==============================================================================
-# 01_adatelokeszites/01_beolvasas_tisztitas.R - Beolvasás, típusok, wide/long, join, aggregálás
+# 01_adatelokeszites/01_beolvasas_tisztitas.R - Adatbeolvasás, áttekintés, tisztítás
 # ==============================================================================
 library(tidyverse); library(readxl)
 
-# --- 1. Adatok beolvasása (döntőben vedd ki a kommentből a fájlod szerint!) ---
-# excel_sheets("adat.xlsx")
-# df <- read_excel("adat.xlsx", sheet = 1, skip = 1)
-# df <- read_csv2("adat.csv", locale = locale(encoding = "UTF-8")) # vagy "Windows-1250"
-# df <- read_delim("adat.csv", delim = ";", locale = locale(decimal_mark = ","))
+# --- 1. Adatok beolvasása ---
+df <- read_csv("adat.csv")                                               # sima UTF-8 vesszős CSV
+df <- read_csv2("adat.csv", locale = locale(encoding = "Windows-1250"))  # pontosvesszős magyar CSV
+excel_sheets("adat.xlsx")                                                # Excel munkalapok nevei
+df <- read_excel("adat.xlsx", sheet = 1, skip = 1)                       # skip = kihagyott fejléc sorok
 
-parse_num <- function(x) {
-  x |> as.character() |> str_remove_all("[\u00a0\\s]") |>
-    na_if("..") |> na_if("...") |> na_if("-") |> na_if("–") |> na_if("N/A") |>
-    str_replace_all(",", ".") |> parse_number(na = c("", "NA"))
-}
-norm_txt <- function(x) x |> str_squish() |> str_to_lower() |> chartr("áéíóöőúüű", "aeiooouuu", x = _)
+# --- 2. Adat felépítésének átnézése ---
+glimpse(df); summary(df); head(df, 10); names(df)
+df |> count(csoport, sort = TRUE)
 
-# --- Demo adat (döntőben cseréld a saját df-re!) ---
-df_raw <- tibble(
-  megye     = c("  Budapest ", "Pest ", "Pest ", "Győr-Moson-Sopron", "Forrás: KSH"),
-  datum_str = c("2024-03-15", "2024-03-15", "2024-03-15", "2024-06-20", NA),
-  `2022`    = c("1 245,6", "890,2", "890,2", "745,0", NA),
-  `2023`    = c("1\u00a0310,4", "940,5", "940,5", "782,1", NA),
-  felesleg  = 1:5
+# --- 3. Változótípusok átírása & faktorizálás ---
+df <- df |> mutate(
+  csoport = as_factor(csoport),
+  ertek   = parse_number(as.character(ertek), locale = locale(decimal_mark = ",")),
+  datum   = ymd(datum_str)
 )
-regio_tabla <- tibble(megye_kulcs = c("budapest", "pest", "gyormosonsopron"),
-                      regio = c("Közép-Mo.", "Közép-Mo.", "Nyugat-Dunántúl"))
 
-# 2. Szűrés, oszlop-törlés, duplikátumok, cellabontás, típusok, normalizálás
-df_clean <- df_raw |>
-  filter(!str_detect(str_to_lower(str_squish(megye)), "^forrás")) |>
-  select(-felesleg) |>
-  distinct() |>
-  separate_wider_delim(datum_str, delim = "-", names = c("ev", "ho", "nap")) |>
-  mutate(
-    across(c(ev, ho, nap), as.integer),
-    megye_kulcs = str_remove_all(norm_txt(megye), "[^a-z]"),
-    megye       = as_factor(str_squish(megye)),
-    across(c(`2022`, `2023`), parse_num)
-  )
+# --- 4. Sorok / oszlopok törlése & szűrés ---
+df <- df |> select(-felesleges_oszlop) |> slice(-n()) |> filter(ev >= 2020, !is.na(y))
 
-# 3. Wide <-> Long váltás + Join + Területi aggregálás
-df_long <- df_clean |>
-  pivot_longer(c(`2022`, `2023`), names_to = "ev_adat", values_to = "ertek") |>
-  mutate(ev_adat = as.integer(ev_adat)) |>
-  left_join(regio_tabla, by = "megye_kulcs")
+# --- 5. Cellák felbontása összetevőire (pl. év-hónap-nap) ---
+df <- df |> separate_wider_delim(datum_str, delim = "-", names = c("ev", "honap", "nap"))
+df <- df |> mutate(ev = year(datum), honap = month(datum), nap = day(datum))
 
-df_wide  <- pivot_wider(df_long, names_from = ev_adat, values_from = ertek, names_prefix = "y_")
-df_regio <- df_long |> summarise(atlag = mean(ertek, na.rm = TRUE), .by = c(regio, ev_adat))
+# --- 6. Wide <-> Long váltás ---
+df_long <- df |> pivot_longer(`2020`:`2024`, names_to = "ev", values_to = "ertek")
+df_wide <- df_long |> pivot_wider(names_from = ev, values_from = ertek)
 
-print(df_regio)
+# --- 7. Táblák összekapcsolása & Időbeli/területi aggregálás ---
+df <- df |> left_join(masik_df, by = "kulcs")     # vagy: inner_join(), full_join(), anti_join()
+df_agg <- df |> summarise(atlag = mean(y, na.rm = TRUE), osszeg = sum(y, na.rm = TRUE), .by = c(regio, ev))
+
+# --- 8. Duplikátumok & Szöveges / kategóriaváltozók normalizálása ---
+sum(duplicated(df))
+df <- df |> distinct()
+df <- df |> mutate(
+  nev     = nev |> str_squish() |> str_to_lower(),
+  csoport = fct_recode(csoport, "Nyugat" = "nyugat-mo"),
+  csoport = fct_lump_n(csoport, n = 5, other_level = "Egyéb")
+)

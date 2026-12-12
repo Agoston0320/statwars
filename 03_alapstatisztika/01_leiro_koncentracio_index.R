@@ -1,62 +1,43 @@
 # ==============================================================================
-# 03_alapstatisztika/01_leiro_koncentracio_index.R - Leíró, alak, koncentráció & indexszámítás
+# 03_alapstatisztika/01_leiro_koncentracio_index.R - Leíró, koncentráció & indexszámítás
 # ==============================================================================
-library(tidyverse)
-source("00_setup/00_theme_helpers.R")
+library(tidyverse); library(ineq); library(moments)
 
-# --- Demo adat (döntőben cseréld a saját df-re!) ---
-set.seed(2026)
-df <- tibble(
-  regio     = rep(c("Közép", "Nyugat", "Észak", "Alföld"), each = 10),
-  jovedelem = pmax(150, c(rnorm(10, 520, 70), rnorm(10, 420, 45), rnorm(10, 290, 40), rnorm(10, 320, 50))),
-  nepesseg  = runif(40, 20, 120)
+# --- 1. Viszonyszámok (megoszlási, dinamikus bázis/lánc, koordinációs, intenzitási) ---
+df <- df |> mutate(
+  megoszlas_pct = y / sum(y) * 100,
+  bazis_index   = y / first(y) * 100,
+  lanc_index    = y / lag(y) * 100,
+  intenzitas    = ertek / nepesseg * 1000
+)
+# Koordinációs: mean(df$y[df$csoport == "A"]) / mean(df$y[df$csoport == "B"])
+
+# --- 2. Leíró statisztika, kvantilisek, szóródás & momentumok (ferdeség, csúcsosság) ---
+df |> summarise(
+  atlag      = mean(y),
+  mertani    = exp(mean(log(y))),
+  harmonikus = n() / sum(1 / y),
+  median     = median(y),
+  sd = sd(y), iqr = IQR(y), cv_pct = sd(y) / mean(y) * 100,
+  q10 = quantile(y, 0.1), q90 = quantile(y, 0.9),
+  ferdeseg   = skewness(y),
+  csucsossag = kurtosis(y) - 3
 )
 
-x <- sort(df$jovedelem); n <- length(x)
+# --- 3. Koncentráció: Gini, Lorenz, HHI, S80/S20, Palma, Theil (between + within) ---
+Gini(df$y)
+plot(Lc(df$y), main = "Lorenz-görbe")
+conc(df$y, type = "Herfindahl")              # HHI (0-1); * 10000 a klasszikus skála
+ineq(df$y, type = "Theil")                   # Teljes Theil-index
 
-# 1. Viszonyszámok (megoszlási, koordinációs, intenzitási, dinamikus lánc/bázis)
-megoszlasi_pct <- 100 * df$jovedelem / sum(df$jovedelem)
-koordinacios   <- mean(df$jovedelem[df$regio == "Közép"]) / mean(df$jovedelem[df$regio == "Észak"])
-intenzitasi    <- weighted.mean(df$jovedelem, df$nepesseg)
-sor <- c(100, 108, 121, 126)
-cat("Lánc (%):", round(100 * sor[-1] / head(sor, -1), 1), "| Bázis (%):", round(100 * sor / sor[1], 1), "\n")
+sum(df$y[df$y >= quantile(df$y, 0.8)]) / sum(df$y[df$y <= quantile(df$y, 0.2)]) # S80/S20
+sum(df$y[df$y >= quantile(df$y, 0.9)]) / sum(df$y[df$y <= quantile(df$y, 0.4)]) # Palma-ráta
 
-# 2. Középértékek, kvantilisek, szóródás, momentumok (ferdeség, csúcsosság)
-szamtani <- mean(x); mertani <- exp(mean(log(x))); harmonikus <- n / sum(1 / x)
-kvantilisek <- quantile(x, probs = c(0.1, 0.25, 0.5, 0.75, 0.9))
-cv_pct <- 100 * sd(x) / mean(x)
-ferdeseg <- mean(((x - mean(x)) / sd(x))^3)
-csucsossag_excess <- mean(((x - mean(x)) / sd(x))^4) - 3
-cat(sprintf("Átlag=%.1f | Mértani=%.1f | Harmonikus=%.1f | CV=%.1f%% | Ferdeség=%.2f | Csúcsosság=%.2f\n",
-            szamtani, mertani, harmonikus, cv_pct, ferdeseg, csucsossag_excess))
+# Theil-index felbontása csoportok közötti (Between) és belüli (Within) részre:
+g <- df |> summarise(Ng = n(), Yg = sum(y), mug = mean(y), Tw = sum((y / Yg) * log(y / mug)), .by = csoport)
+T_bet <- sum((g$Yg / sum(df$y)) * log((g$Yg / sum(df$y)) / (g$Ng / nrow(df))))
+T_wit <- sum((g$Yg / sum(df$y)) * g$Tw)
 
-# 3. Koncentráció: Gini, Lorenz, HHI, S80/S20, Palma-ráta, Theil-index (Between + Within)
-gini    <- (2 * sum(seq_len(n) * x) / (n * sum(x))) - (n + 1) / n
-hhi     <- sum((x / sum(x))^2) * 10000
-s80_s20 <- sum(x[x >= quantile(x, 0.8)]) / sum(x[x <= quantile(x, 0.2)])
-palma   <- sum(x[x >= quantile(x, 0.9)]) / sum(x[x <= quantile(x, 0.4)])
-
-theil_T <- sum((x / sum(x)) * log(x / mean(x)))
-g_sum <- df |> summarise(Ng = n(), Yg = sum(jovedelem), mug = mean(jovedelem),
-                         Tw = sum((jovedelem / Yg) * log(jovedelem / mug)), .by = regio)
-theil_between <- sum((g_sum$Yg / sum(x)) * log((g_sum$Yg / sum(x)) / (g_sum$Ng / n)))
-theil_within  <- sum((g_sum$Yg / sum(x)) * g_sum$Tw)
-cat(sprintf("Gini=%.3f | HHI=%.1f | S80/S20=%.2f | Palma=%.2f | Theil Between=%.1f%% Within=%.1f%%\n",
-            gini, hhi, s80_s20, palma, 100 * theil_between / theil_T, 100 * theil_within / theil_T))
-
-lor <- tibble(pop = c(0, (1:n) / n), resz = c(0, cumsum(x) / sum(x)))
-p_lor <- ggplot(lor, aes(pop * 100, resz * 100)) +
-  geom_abline(slope = 1, intercept = 0, linetype = "dashed", color = SW_COLORS["taupe"]) +
-  geom_line(color = SW_COLORS["navy"], linewidth = 1.3) + theme_statwars(13) +
-  labs(title = sprintf("Lorenz-görbe (Gini = %.3f)", gini), x = "Egységek (%)", y = "Részesedés (%)")
-save_plot(p_lor, "stat_lorenz.png", "square")
-
-# 4. Közvetlen standardizálás & Időbeli ár-/volumenindexek (Laspeyres, Paasche, Fisher)
-suly_std <- c(0.4, 0.6); rata_A <- c(0.12, 0.30); rata_B <- c(0.15, 0.25)
-cat("Standardizált arány A vs B:", sum(suly_std * rata_A), "vs", sum(suly_std * rata_B), "\n")
-
-p0 <- c(100, 200); q0 <- c(50, 30); p1 <- c(125, 220); q1 <- c(45, 38)
-I_Laspeyres <- sum(p1 * q0) / sum(p0 * q0)
-I_Paasche   <- sum(p1 * q1) / sum(p0 * q1)
-I_Fisher    <- sqrt(I_Laspeyres * I_Paasche)
-cat(sprintf("Árindex: Laspeyres=%.3f | Paasche=%.3f | Fisher=%.3f\n", I_Laspeyres, I_Paasche, I_Fisher))
+# --- 4. Standardizálás & Időbeli / területi indexszámítás (Laspeyres, Paasche, Fisher) ---
+df <- df |> mutate(z_y = as.numeric(scale(y)))
+I_L <- sum(p1 * q0) / sum(p0 * q0); I_P <- sum(p1 * q1) / sum(p0 * q1); I_F <- sqrt(I_L * I_P)

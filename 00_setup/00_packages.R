@@ -1,19 +1,18 @@
 # ==============================================================================
-# 00_setup/00_packages.R - Csomagok telepítése (Windows binary) és betöltése
+# 00_setup/00_packages.R - Verseny csomagok telepítése és betöltése
 # ==============================================================================
 
-core_pkgs <- c("tidyverse", "readxl", "writexl", "scales", "ggrepel", "broom")
-extra_pkgs <- c("sf", "spdep", "spatialreg", "fixest", "mgcv", "quantreg", "car",
-                "lmtest", "sandwich", "MASS", "forecast", "glmnet", "marginaleffects",
-                "ranger", "cluster", "urca", "AER", "seasonal", "boot", "zoo")
-all_pkgs <- c(core_pkgs, extra_pkgs)
+csomagok <- c(
+  "tidyverse", "readxl", "writexl", "ggrepel", "broom", "modelsummary",
+  "car", "lmtest", "sandwich", "boot", "fixest", "plm", "AER", "marginaleffects",
+  "glmnet", "tidymodels", "themis", "pROC", "ineq", "moments", "ppcor", "lavaan",
+  "oaxaca", "MatchIt", "rdrobust", "forecast", "tseries", "urca", "vars",
+  "seasonal", "strucchange", "zoo", "sf", "spdep", "spatialreg", "spgwr",
+  "quantreg", "cluster"
+)
 
-# Döntőben első indításkor állítsd TRUE-ra, ha hiányoznak csomagok:
-INSTALL_MISSING <- FALSE
-if (INSTALL_MISSING) {
-  options(repos = c(CRAN = "https://cloud.r-project.org"))
-  uj <- setdiff(all_pkgs, rownames(installed.packages()))
-  if (length(uj) > 0) install.packages(uj, type = "binary")
-}
+# Ha a helyszíni gépen hiányoznak csomagok, futtasd egyszer:
+# options(repos = c(CRAN = "https://cloud.r-project.org"))
+# install.packages(setdiff(csomagok, rownames(installed.packages())), type = "binary")
 
-suppressPackageStartupMessages(invisible(lapply(core_pkgs, library, character.only = TRUE)))
+suppressPackageStartupMessages(library(tidyverse))

@@ -2,39 +2,25 @@
 # 04_okonometria/03_valoszinusegi_modellek.R - LPM, Logit, Probit & Kalibráció
 # ==============================================================================
 library(tidyverse); library(lmtest); library(sandwich); library(marginaleffects)
-source("00_setup/00_theme_helpers.R")
 
-# --- Demo adat (döntőben cseréld a saját df-re!) ---
-set.seed(2026)
-n <- 400
-df <- tibble(x1 = runif(n, -2, 2), x2 = rnorm(n)) |>
-  mutate(y = rbinom(n, 1, plogis(-0.4 + 1.3 * x1 + 0.6 * x2)))
+# --- 1. LPM, Logit, Probit + Átlagos marginális hatások (AME) ---
+m_lpm    <- lm(y_01 ~ x1 + x2, data = df)
+coeftest(m_lpm, vcov. = vcovHC(m_lpm, type = "HC3"))
 
-# 1. LPM (HC3 SE), Logit és Probit + Átlagos marginális hatások (AME)
-m_lpm    <- lm(y ~ x1 + x2, data = df)
-m_logit  <- glm(y ~ x1 + x2, data = df, family = binomial("logit"))
-m_probit <- glm(y ~ x1 + x2, data = df, family = binomial("probit"))
+m_logit  <- glm(y_01 ~ x1 + x2, data = df, family = binomial(link = "logit"))
+m_probit <- glm(y_01 ~ x1 + x2, data = df, family = binomial(link = "probit"))
+avg_slopes(m_logit)                                            # AME százalékpontban
+avg_slopes(m_probit)
 
-print(coeftest(m_lpm, vcovHC(m_lpm, "HC3")))
-print(as_tibble(avg_slopes(m_logit)) |> select(term, estimate, p.value))
-print(as_tibble(avg_slopes(m_probit)) |> select(term, estimate, p.value))
+# --- 2. Illeszkedési és kalibrációs mutatók ---
+p <- fitted(m_logit)
+summary(m_lpm)$r.squared                                       # R2 (LPM)
+1 - m_logit$deviance / m_logit$null.deviance                   # McFadden Pseudo R2
+mean((df$y_01 - p)^2)                                          # Brier-score
+-mean(df$y_01 * log(p) + (1 - df$y_01) * log(1 - p))           # Log-loss
+mean((p >= 0.5) == df$y_01)                                    # Percent correctly predicted (PCP)
 
-# 2. Illeszkedési és kalibrációs mutatók (R2, Brier, McFadden R2, Log-loss, PCP)
-p_hat    <- pmin(pmax(fitted(m_logit), 1e-9), 1 - 1e-9)
-brier    <- mean((df$y - p_hat)^2)
-logloss  <- -mean(df$y * log(p_hat) + (1 - df$y) * log(1 - p_hat))
-mcfadden <- 1 - m_logit$deviance / m_logit$null.deviance
-pcp      <- mean((p_hat >= 0.5) == df$y)
-cat(sprintf("\nLPM R2=%.3f | McFadden R2=%.3f | Brier=%.4f | Log-loss=%.4f | PCP=%.1f%%\n",
-            summary(m_lpm)$r.squared, mcfadden, brier, logloss, 100 * pcp))
-
-# 3. Kalibrációs görbe (decilis binekben)
-cal_df <- tibble(y = df$y, p = p_hat, bin = ntile(p_hat, 10)) |>
-  summarise(pred_atlag = mean(p), teny_arany = mean(y), .by = bin)
-
-p_cal <- ggplot(cal_df, aes(pred_atlag, teny_arany)) +
-  geom_abline(slope = 1, intercept = 0, linetype = "dashed", color = SW_COLORS["taupe"]) +
-  geom_line(color = SW_COLORS["navy"], linewidth = 1.1) + geom_point(size = 3, color = SW_COLORS["terracotta"]) +
-  coord_equal(xlim = c(0, 1), ylim = c(0, 1)) + theme_statwars(13) +
-  labs(title = "Kalibrációs görbe (Logit decilisek)", x = "Becsült valószínűség", y = "Tényleges arány")
-save_plot(p_cal, "valszinuseg_kalibracio.png", "square")
+# --- 3. Kalibrációs görbe ---
+tibble(y = df$y_01, p = p, bin = ntile(p, 10)) |>
+  summarise(pred = mean(p), teny = mean(y), .by = bin) |>
+  ggplot(aes(pred, teny)) + geom_abline(linetype = "dashed") + geom_line() + geom_point()

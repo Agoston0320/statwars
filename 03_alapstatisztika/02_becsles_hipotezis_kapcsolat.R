@@ -1,57 +1,44 @@
 # ==============================================================================
 # 03_alapstatisztika/02_becsles_hipotezis_kapcsolat.R - Próbák, kapcsolat, útelemzés, hatásméret
 # ==============================================================================
-library(tidyverse)
+library(tidyverse); library(ppcor); library(lavaan)
 
-# --- Demo adat (döntőben cseréld a saját df-re!) ---
-set.seed(2026)
-n <- 120
-df <- tibble(
-  csoport = factor(rep(c("A", "B", "C"), each = 40)),
-  kateg   = sample(c("Kicsi", "Nagy"), n, replace = TRUE),
-  x = rnorm(n, 20, 5), z = rnorm(n, 50, 10)
-) |> mutate(
-  m = 0.6 * x + rnorm(n, 0, 2),
-  y = 10 + 0.5 * x + 0.8 * m + if_else(csoport == "A", 4, 0) + rnorm(n, 0, 3)
-)
+# --- 1. Becsléselmélet (95% konfidencia-intervallum átlagra és arányra) ---
+t.test(df$y)$conf.int
+prop.test(sum(df$siker == 1), nrow(df))$conf.int
 
-# 1. Becsléselmélet (95% CI) & Paraméteres próbák
-print(t.test(df$y)$conf.int)
-print(prop.test(sum(df$kateg == "Nagy"), nrow(df))$conf.int)
-print(t.test(y ~ kateg, data = df))
-print(var.test(y ~ kateg, data = df))
+# --- 2. Paraméteres hipotézisvizsgálatok ---
+t.test(df$y, mu = 100)                        # egymintás t-próba
+t.test(y ~ csoport2, data = df)               # kétmintás Welch t-próba
+t.test(df$utana, df$elotte, paired = TRUE)    # páros t-próba
+var.test(y ~ csoport2, data = df)             # szórás-egyezőség F-próba
 
-# 2. Nemparaméteres próbák: illeszkedés és homogenitás
-print(chisq.test(table(df$csoport), p = c(1/3, 1/3, 1/3)))
-print(shapiro.test(df$y))
-print(wilcox.test(y ~ kateg, data = df))
-print(kruskal.test(y ~ csoport, data = df))
+# --- 3. Nemparaméteres próbák (illeszkedés & homogenitás) ---
+chisq.test(table(df$kateg), p = c(0.5, 0.5))  # illeszkedésvizsgálat
+ks.test(df$y, "pnorm", mean(df$y), sd(df$y))  # Kolmogorov-Smirnov illeszkedés
+shapiro.test(df$y)                            # normalitás próba
+wilcox.test(y ~ csoport2, data = df)          # Mann-Whitney homogenitás (2 csoport)
+kruskal.test(y ~ csoport, data = df)          # Kruskal-Wallis (>2 csoport)
 
-# 3. Kapcsolatvizsgálatok: asszociáció, ANOVA, Pearson, parciális & rangkorreláció
+# --- 4. Kapcsolatvizsgálatok: asszociáció, ANOVA, korrelációk, regresszió, útelemzés ---
 tab <- table(df$csoport, df$kateg)
-chi <- chisq.test(tab)
+chi <- chisq.test(tab)                        # asszociáció
+m_aov <- aov(y ~ csoport, data = df); summary(m_aov); TukeyHSD(m_aov)
+
+cor.test(df$x1, df$y, method = "pearson")     # Pearson korreláció
+pcor.test(df$x1, df$y, df$z)                  # Parciális korreláció (z kontrollálva)
+cor.test(df$x1, df$y, method = "spearman")    # Rangkorreláció (vagy "kendall")
+m <- lm(y ~ x1 + x2, data = df); summary(m)   # Lineáris regresszió
+
+# Útelemzés (Path analysis: X -> M -> Y közvetlen és közvetett hatás)
+sem_mod <- "m ~ a * x1 \n y ~ c * x1 + b * m \n kozvetett := a * b \n teljes := c + (a * b)"
+summary(sem(sem_mod, data = df), standardized = TRUE)
+
+# --- 5. Hatásméretek: Cohen-d, Cramér-V, Eta-négyzet ---
 cramer_v <- sqrt(chi$statistic / (sum(tab) * (min(dim(tab)) - 1)))
+eta_sq   <- summary(m_aov)[[1]][1, "Sum Sq"] / sum(summary(m_aov)[[1]][, "Sum Sq"])
+# Cohen-d két csoportra: (mean(g1) - mean(g2)) / sqrt(((n1-1)*var(g1) + (n2-1)*var(g2)) / (n1+n2-2))
 
-m_aov <- aov(y ~ csoport, data = df); print(summary(m_aov)); print(TukeyHSD(m_aov))
-eta_sq <- summary(m_aov)[[1]][1, "Sum Sq"] / sum(summary(m_aov)[[1]][, "Sum Sq"])
-
-r_pearson  <- cor.test(df$x, df$y, method = "pearson")
-r_partial  <- cor(resid(lm(x ~ z, df)), resid(lm(y ~ z, df)))
-r_spearman <- cor.test(df$x, df$y, method = "spearman", exact = FALSE)
-
-# 4. Hatásméretek: Cohen-d, Cramér-V, Eta-négyzet
-g1 <- filter(df, kateg == "Kicsi") |> pull(y)
-g2 <- filter(df, kateg == "Nagy")  |> pull(y)
-s_pool <- sqrt(((length(g1) - 1) * var(g1) + (length(g2) - 1) * var(g2)) / (length(g1) + length(g2) - 2))
-cohen_d <- (mean(g2) - mean(g1)) / s_pool
-cat(sprintf("Hatásméret: Cohen-d=%.2f | Cramér-V=%.2f | Eta^2=%.2f | Parciális r=%.2f\n",
-            cohen_d, cramer_v, eta_sq, r_partial))
-
-# 5. Útelemzés (Path analysis: X -> M -> Y standardizált közvetlen & közvetett hatás)
-dfs <- df |> mutate(across(c(x, m, y), ~ as.numeric(scale(.x))))
-a <- coef(lm(m ~ x, dfs))["x"]; b_dir <- coef(lm(y ~ x + m, dfs))
-cat(sprintf("Útelemzés: közvetlen=%.3f | közvetett (a*b)=%.3f | teljes=%.3f\n",
-            b_dir["x"], a * b_dir["m"], b_dir["x"] + a * b_dir["m"]))
-
-# 6. Robusztusságvizsgálat (OLS vs. robusztus MASS::rlm)
-print(rbind(OLS = coef(lm(y ~ x + z, df)), RLM = coef(MASS::rlm(y ~ x + z, df))))
+# --- 6. Robusztusságvizsgálat ---
+m_rob <- MASS::rlm(y ~ x1 + x2, data = df)
+m_sub <- lm(y ~ x1 + x2, data = filter(df, megye != "Budapest"))
