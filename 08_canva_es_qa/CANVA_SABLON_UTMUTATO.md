@@ -36,7 +36,7 @@ Duplikáljátok a 2. fordulós Canva fájlt `Optimizers_Donto_Sablon_2026` néve
 6. **Nagy jobb ábra (`wide`) + bal szöveg** *(ritmusváltásnak 1–2 példány)*.
 7. **2 ábra egymás mellett (`half` + `half`) + alul közös Takeaway sáv** *(pl. Hisztogram + Térkép, vagy Shapley + Oaxaca — 2 példány)*.
 8. **Térképes + Top/Bottom 5 rangsor dia** *(Bal 62%: `map` elrendezésű Magyarország térkép; Jobb 38%: Top 5 / Bottom 5 Lollipop vagy táblázat)*.
-9. **Komplex táblázat / Modell-összehasonlítás dia** *(teljes szélességű PNG táblázat a `02_export_tables_png.R`-ből + alatta 2 kiemelő sáv)*.
+9. **Komplex táblázat / Modell-összehasonlítás dia** *(teljes szélességű táblázat a `02_abrak/02_tablazat_export.R`-ből + alatta 2 kiemelő sáv)*.
 10. **Robusztussági & Diagnosztikai Pajzs dia** *(Bal oldalon: Forest Plot / Event Study / Backtest ábra; Jobb oldalon: 3 pipa-kártya: 1. Diagnosztika OK, 2. Outlier-szűrt minta stabil, 3. Alternatív modell egyezik)*.
 11. **4-kártyás Klaszter / Szegmens Profil dia** *(4 egyforma kártya a 4 klaszter nevével, elemszámával és kulcsjellemzőivel, alatta vagy mellette a Hőtérkép)*.
 
@@ -48,6 +48,6 @@ Duplikáljátok a 2. fordulós Canva fájlt `Optimizers_Donto_Sablon_2026` néve
 2. **Képcsere 1 kattintással:** A Canvában ne sima képeket, hanem **Kereteket (Frames)** tegyetek a sablonba pontos `16:10` / `9:5.5` aránnyal, akkor az R-ből kimentett PNG-t elég ráhúzni a keretre!
 3. **Helyszíni vészterv (KRITIKUS!):**
    * Idegen gépen a **Canva 2FA belépés** telefon nélkül vagy korlátozott hálózaton akadhat!
-   * **A verseny előtt itthon exportáljátok le a kész 15 diás Canva sablont `.pptx`-ként**, és mentsétek be ide: `07_slides_canva_guide/Statwars_Sablon_Backup.pptx` (vagy nyissátok meg PowerPointban a helyszínen, ha a Canva akad).
+   * **A verseny előtt itthon exportáljátok le a kész 15 diás Canva sablont `.pptx`-ként**, és mentsétek be ide: `08_canva_es_qa/Statwars_Sablon_Backup.pptx` (vagy nyissátok meg PowerPointban a helyszínen, ha a Canva akad).
    * Ellenőrizzétek itthon a `.pptx` exportban, hogy az *Open Sauce* fontok olvashatók-e a KSH-s Windows gépen is (szükség esetén legyen fallback `Calibri`/`Segoe UI` variáns, hogy ne csússzanak szét a dobozok).
 4. **2 gépes munkamegosztás Canvában:** Mindkét gépen legyen belépve ugyanabba a Canva prezentációba (vagy Gép B szerkeszti a Canvát, és Gép A egy közös OneDrive/Google Drive/pendrive mappába dobja az elkészült `abrak/*.png` fájlokat).

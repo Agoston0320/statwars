@@ -2,12 +2,19 @@
 # 07_sajat_extrak/01_klaszterezes.R - K-means, Hierarchikus klaszterezés & Silhouette
 # ==============================================================================
 library(tidyverse); library(cluster)
+# ADAT: 1 sor = 1 megfigyelés; CSAK numerikus, NA-mentes, kötelezően skálázott (scale) változók!
 
 df_cc <- df |> drop_na(x1, x2, x3)
 X <- df_cc |> select(x1, x2, x3) |> scale()
 
-# Optimális klaszterszám (Silhouette)
-map_dbl(2:6, \(k) mean(silhouette(kmeans(X, k, nstart = 25)$cluster, dist(X))[, 3]))
+# Optimális klaszterszám (Elbow WSS & Silhouette)
+set.seed(42)
+k_eval <- tibble(k = 2:6) |> mutate(
+  km  = map(k, ~ kmeans(X, .x, nstart = 25)),
+  wss = map_dbl(km, "tot.withinss"),
+  sil = map_dbl(km, ~ mean(silhouette(.x$cluster, dist(X))[, 3]))
+)
+k_eval |> select(k, wss, sil)
 
 # K-means & Hierarchikus (Ward.D2)
 km <- kmeans(X, centers = 4, nstart = 25)

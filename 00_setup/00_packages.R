@@ -3,7 +3,7 @@
 # ==============================================================================
 
 csomagok <- c(
-  "tidyverse", "readxl", "writexl", "ggrepel", "broom", "modelsummary",
+  "tidyverse", "readxl", "writexl", "scales", "ggrepel", "broom", "modelsummary",
   "car", "lmtest", "sandwich", "boot", "fixest", "plm", "AER", "marginaleffects",
   "glmnet", "tidymodels", "themis", "pROC", "ineq", "moments", "ppcor", "lavaan",
   "oaxaca", "MatchIt", "rdrobust", "tidysynth", "spatialsample",

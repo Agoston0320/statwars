@@ -2,6 +2,7 @@
 # 03_alapstatisztika/02_becsles_hipotezis_kapcsolat.R - Próbák, kapcsolat, útelemzés, hatásméret
 # ==============================================================================
 library(ppcor); library(lavaan); library(tidyverse) # ppcor a tidyverse ELŐTT (MASS ne takarja el select-et!)
+# ADAT: 1 sor = 1 megfigyelés; csoport2 = pontosan 2 szintű, csoport/kateg = factor, siker = 0/1; páros t-próbához elotte/utana wide (1 sor = 1 alany).
 
 # --- 1. Becsléselmélet (95% konfidencia-intervallum átlagra és arányra) ---
 t.test(df$y)$conf.int
@@ -14,16 +15,16 @@ t.test(df$utana, df$elotte, paired = TRUE)    # páros t-próba
 var.test(y ~ csoport2, data = df)             # szórás-egyezőség F-próba
 
 # --- 3. Nemparaméteres próbák (illeszkedés & homogenitás) ---
-chisq.test(table(df$kateg), p = c(0.5, 0.5))  # illeszkedésvizsgálat
-ks.test(df$y, "pnorm", mean(df$y, na.rm = TRUE), sd(df$y, na.rm = TRUE)) # KS illeszkedés
-shapiro.test(df$y)                            # normalitás próba
+chisq.test(table(df$kateg), p = c(0.5, 0.5))  # illeszkedés (length(p) == kategóriák száma, sum(p) == 1)
+ks.test(g1, g2)                               # kétminta KS; normalitásra NE használj becsült átlaggal KS-t -> Shapiro/Jarque-Bera!
+shapiro.test(df$y)                            # normalitás próba (n <= 5000; nagy mintán: tseries::jarque.bera.test(na.omit(df$y)))
 wilcox.test(y ~ csoport2, data = df)          # Mann-Whitney homogenitás (2 csoport)
 kruskal.test(y ~ csoport, data = df)          # Kruskal-Wallis (>2 csoport)
 
 # --- 4. Kapcsolatvizsgálatok: asszociáció, vegyes/ANOVA, korrelációk, regresszió, útelemzés ---
 tab <- table(df$csoport, df$kateg)
-chi <- chisq.test(tab)                        # asszociáció
-m_aov <- aov(y ~ csoport, data = df); summary(m_aov); TukeyHSD(m_aov)
+chi <- chisq.test(tab, correct = FALSE)       # asszociáció (ha min(chi$expected) < 5 -> fisher.test(tab))
+m_aov <- aov(y ~ factor(csoport), data = df); summary(m_aov); TukeyHSD(m_aov) # eltérő szórásnál: oneway.test(y ~ factor(csoport), data = df)
 
 cor.test(df$x1, df$y, method = "pearson")     # Pearson korreláció
 df_cc <- drop_na(df, x1, y, z); pcor.test(df_cc$x1, df_cc$y, df_cc$z) # Parciális korreláció
