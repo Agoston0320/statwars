@@ -1,0 +1,12 @@
+.Rhistory
+.RData
+.Rproj.user/
+.Ruserdata
+abrak/
+output/
+*.tmp
+~$*
+*.png
+*.pdf
+*.xlsx
+!00_setup/geo_rds/*.rds
