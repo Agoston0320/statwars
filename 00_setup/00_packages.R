@@ -4,7 +4,8 @@
 
 core_pkgs <- c("dplyr", "tidyr", "readr", "stringr", "ggplot2", "readxl", "writexl", "scales", "ggrepel", "broom")
 extra_pkgs <- c("sf", "spdep", "spatialreg", "fixest", "mgcv", "quantreg", "car",
-                "lmtest", "sandwich", "MASS", "forecast", "glmnet", "marginaleffects", "ranger", "cluster")
+                "lmtest", "sandwich", "MASS", "forecast", "glmnet", "marginaleffects",
+                "ranger", "cluster", "urca", "AER", "seasonal", "boot", "zoo")
 all_pkgs <- c(core_pkgs, extra_pkgs)
 
 # Döntőben első indításkor állítsd TRUE-ra, ha hiányoznak csomagok:

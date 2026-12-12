@@ -1,10 +1,9 @@
 # ==============================================================================
-# 06_viz_tables/02_export_tables_png.R - Táblázat Excelbe és Canva-színű PNG-be
+# 02_abrak/02_tablazat_export.R - Táblázatok Excelbe és Canva-színű PNG-be
 # ==============================================================================
 library(writexl); library(dplyr); library(tidyr); library(ggplot2); library(broom)
 source("00_setup/00_theme_helpers.R")
 
-# Kompakt Canva-krém hátterű táblázat-mentő (ggplot2)
 save_table_png <- function(tbl, filename, title = "", width = 9.5, dir = "abrak") {
   disp <- mutate(tbl, across(where(is.numeric), ~ formatC(.x, format = "f", digits = 2, big.mark = " ", decimal.mark = ",")),
                  across(everything(), as.character))
@@ -30,11 +29,9 @@ save_table_png <- function(tbl, filename, title = "", width = 9.5, dir = "abrak"
   ggsave(file.path(dir, filename), p, width = width, height = max(2.6, 1.2 + nrow(tbl) * 0.42), dpi = 300, bg = SW_COLORS["bg"])
 }
 
-# --- Demo adat (döntőben cseréld a saját tábládra!) ---
 set.seed(2026)
 d <- data.frame(diploma = runif(100, 10, 40), vallalkozas = runif(100, 30, 90)) |>
   mutate(y = 20 + 1.2 * diploma + 0.3 * vallalkozas + rnorm(100, 0, 5))
-
 reg_tbl <- tidy(lm(y ~ diploma + vallalkozas, data = d)) |>
   transmute(`Változó` = term, `Becslés` = estimate, `Std. hiba` = std.error, `p-érték` = p.value)
 
