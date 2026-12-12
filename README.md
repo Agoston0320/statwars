@@ -1,18 +1,14 @@
 # KSH STAT WARS UNI 2026 – Döntő R Playbook (`Optimizers`)
 
 Ez a repó a **60 perces helyszíni döntőre** (2 fő, 2 gép, internet elérhető, **AI tilos**) felépített, azonnal futtatható RStudio eszköztár.  
-Minden szkript felül egyetlen `=== 0. PARAMÉTEREK ===` blokkal működik, beépített `RUN_DEMO <- TRUE` tesztadattal tanulható otthon, és automatikusan a 2. fordulós Canva-arculatotokhoz (`#FAF7F0` krém háttér, `#331B0D` eszpresszó szöveg, `#1F4E79` mélykék, `#B23A2B` terrakotta) igazított, **300 dpi-s PNG ábrákat** ment az `abrak/` mappába.
+Minden szkript rövid, közvetlenül futtatható R-sablon egy mini `# --- Demo adat ---` blokkal (döntőben csak cseréld a saját `df`-re), és automatikusan a 2. fordulós Canva-arculatotokhoz (`#FAF7F0` krém háttér, `#331B0D` eszpresszó szöveg, `#1F4E79` mélykék, `#B23A2B` terrakotta) igazított, **300 dpi-s PNG ábrákat** ment az `abrak/` mappába.
 
 ---
 
 ## 1. Villámgyors indulás a helyszíni gépen (első 2 perc)
 
 1. Nyissátok meg a repót a böngészőben → **Code → Download ZIP** (ha publikus a repó, **nem kell GitHub 2FA belépés!**) → csomagoljátok ki → nyissátok meg a `statwars-2026-playbook.Rproj` fájlt mindkét gépen.
-2. Ha a helyszíni gépen hiányoznának csomagok, az egyikőtök rögtön futtassa le (Windows binary módban, gyorsan telepít):
-   ```r
-   source("00_setup/00_packages.R")
-   ensure_packages(c(CORE_PKGS, "sf", "spdep", "spatialreg", "fixest", "mgcv", "quantreg", "car", "lmtest", "sandwich", "forecast", "glmnet", "marginaleffects", "ranger"), install_missing = TRUE)
-   ```
+2. Ha a helyszíni gépen hiányoznának csomagok, nyissátok meg a `00_setup/00_packages.R` fájlt, állítsátok `INSTALL_MISSING <- TRUE`-ra, és futtassátok le (Windows binary módban, gyorsan telepíti a hiányzó csomagokat).
 3. A magyar térképek (20 megye, 174+1 járás, 7 és 8 régió, országhatár) **előre megtisztítva** itt vannak a `00_setup/geo_rds/` mappában — 0 shapefile-debugging, 5 sor kód!
 
 ---
