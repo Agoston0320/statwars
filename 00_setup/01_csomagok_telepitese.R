@@ -1,0 +1,15 @@
+# Szükséges csomagok egyszeri telepítése verseny előtt
+
+csomagok <- c(
+  "tidyverse", "readxl", "scales", "gt", "modelsummary", "broom",
+  "moments", "ineq", "DescTools", "Hmisc", "effectsize", "car", "sandwich", "lmtest",
+  "zoo", "ppcor", "lavaan", "marginaleffects", "mgcv",
+  "forecast", "tseries", "seasonal", "strucchange", "vars", "urca",
+  "sf", "spdep", "spatialreg", "GWmodel",
+  "oaxaca", "factoextra", "cluster", "quantreg", "robustbase",
+  "rsample", "glmnet", "pROC", "plm", "fixest", "MatchIt", "cobalt",
+  "AER", "rdrobust", "rddensity"
+)
+
+hianyzo <- csomagok[!(csomagok %in% installed.packages()[, "Package"])]
+if (length(hianyzo) > 0) install.packages(hianyzo)
