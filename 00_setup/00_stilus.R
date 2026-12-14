@@ -3,6 +3,15 @@
 library(tidyverse)
 library(scales)
 library(gt)
+dir.create("output", showWarnings = FALSE)
+
+clean_hun_name <- function(x) {
+  x %>% as.character() %>% str_squish() %>% str_to_lower() %>%
+    chartr("áéíóöőúüű", "aeiooouuu", x = .) %>%
+    str_remove_all("\\b(varmegye|megye|jaras|kerulet|fovaros)\\b") %>%
+    str_remove_all("[^a-z0-9]") %>%
+    str_replace_all(c("^csongrad$" = "csongradcsanad", "^godolloregionalunit$" = "godolloi", "^nyiregyhazi$" = "nyiregyhazai"))
+}
 
 szin_hatter     <- "#FAF7F2"
 szin_szoveg     <- "#4A3728"
